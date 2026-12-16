@@ -1,0 +1,26 @@
+# Entorno y metadatos de uv
+.venv/
+
+# Datos descargados: no se suben, se bajan con datos/descargar.py
+datos/*.zip
+datos/LEEME.txt
+datos/*.csv
+
+# La base que crea crear_base.py
+*.duckdb
+*.duckdb.wal
+
+# Secretos: nunca se suben
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Editores y sistema
+.vscode/
+.idea/
+.DS_Store
+*.log

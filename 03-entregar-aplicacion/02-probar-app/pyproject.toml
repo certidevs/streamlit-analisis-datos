@@ -1,0 +1,8 @@
+[project]
+name = "brujula"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["pandas", "pytest", "streamlit"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

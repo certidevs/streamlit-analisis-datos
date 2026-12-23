@@ -20,6 +20,9 @@ jobs:
       - name: Descargar los datos de Brújula
         run: uv run python datos/descargar.py
 
+      - name: Crear la base de datos de la lección 4 del módulo 6
+        run: uv run python 06-datos/04-conexiones-datos/crear_base.py
+
       - name: Comprobar que el código compila
         run: |
           while IFS= read -r fichero; do

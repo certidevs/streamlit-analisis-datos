@@ -1,92 +1,86 @@
 """Pruebas con AppTest de las aplicaciones del módulo 2.
 
-Las ejecuta la CI con `uv run pytest`. La prueba de la base de datos crea
-primero `brujula.duckdb` con el script de la propia lección.
+Las ejecuta la CI con `uv run pytest`. Cada prueba carga la app de su lección y
+comprueba lo que se ve en la página, sin abrir el navegador.
 """
 
-import subprocess
-import sys
 from pathlib import Path
 
-import pytest
 from streamlit.testing.v1 import AppTest
 
 RAIZ = Path(__file__).resolve().parents[1]
-CARPETA_CACHE = RAIZ / "02-datos-estado" / "01-ejecucion-cache"
-CARPETA_SESION = RAIZ / "02-datos-estado" / "02-estado-sesion"
-CARPETA_FORM = RAIZ / "02-datos-estado" / "03-formularios-seleccion"
-CARPETA_BASE = RAIZ / "02-datos-estado" / "04-base-datos"
+MODULO = RAIZ / "02-elementos-texto"
 
 
-def test_ejecucion_cache_cuenta_las_lineas():
-    at = AppTest.from_file(str(CARPETA_CACHE / "app.py")).run(timeout=30)
+def test_titulos_y_encabezados():
+    at = AppTest.from_file(
+        str(MODULO / "01-titulos-y-encabezados" / "app.py")
+    ).run(timeout=60)
     assert not at.exception
-    assert at.metric[0].label == "Líneas de venta"
-    assert str(at.metric[0].value) == "5735"  # las filas de 2024
-    assert "Datos leídos a las" in at.caption[0].value
-
-    at.selectbox[0].set_value(2025).run(timeout=30)
-    assert str(at.metric[0].value) == "6903"  # las filas de 2025
+    assert at.title[0].value == "Ventas de la semana"
+    assert len(at.caption) >= 2
 
 
-def test_estado_sesion_conserva_la_lista():
-    at = AppTest.from_file(str(CARPETA_SESION / "app.py")).run(timeout=30)
+def test_badges():
+    at = AppTest.from_file(
+        str(MODULO / "01-titulos-y-encabezados" / "badges.py")
+    ).run(timeout=60)
     assert not at.exception
-    producto = at.selectbox[1].value
-    at.button[0].click().run(timeout=30)
-    assert at.session_state["marcados"] == [producto]
-
-    # La lista sobrevive al cambio de ciudad, porque vive en la sesión.
-    at.selectbox[0].set_value("Valencia").run(timeout=30)
-    assert at.session_state["marcados"] == [producto]
+    assert at.title[0].value == "Etiquetas de estado"
 
 
-def test_sin_estado_la_lista_se_pierde():
-    at = AppTest.from_file(str(CARPETA_SESION / "sin_estado.py")).run(timeout=30)
+def test_markdown_y_html():
+    at = AppTest.from_file(str(MODULO / "02-markdown-y-html" / "app.py")).run(timeout=60)
     assert not at.exception
-    producto = at.selectbox[1].value
-    at.button[0].click().run(timeout=30)
-    assert any(producto in j.value for j in at.json)
-
-    # Al cambiar de ciudad el fichero se ejecuta entero y la lista nace vacía.
-    at.selectbox[0].set_value("Valencia").run(timeout=30)
-    assert any("[]" in j.value for j in at.json)
+    assert at.title[0].value == "Texto con formato"
+    assert len(at.markdown) >= 4
 
 
-def test_formulario_espera_al_envio():
-    at = AppTest.from_file(str(CARPETA_FORM / "formulario.py")).run(timeout=30)
+def test_tarjetas():
+    at = AppTest.from_file(str(MODULO / "02-markdown-y-html" / "tarjetas.py")).run(
+        timeout=60
+    )
     assert not at.exception
-    # El canal por defecto es el primero en orden alfabético: App.
-    assert at.metric[0].label == "Líneas de venta en App"
+    assert "8.717 €" in at.html[1].value
 
 
-def test_grafico_sin_seleccion_avesa():
-    at = AppTest.from_file(str(CARPETA_FORM / "grafico.py")).run(timeout=30)
+def test_codigo_y_formulas():
+    at = AppTest.from_file(
+        str(MODULO / "03-codigo-y-formulas" / "app.py")
+    ).run(timeout=60)
     assert not at.exception
-    assert at.info[0].value == "Pulsa una barra para ver sus ventas"
-    assert len(at.metric) == 0
+    assert [c.language for c in at.code[:3]] == ["python", "python", "sql"]
 
 
-@pytest.fixture(scope="module")
-def base_duckdb():
-    subprocess.run([sys.executable, str(CARPETA_BASE / "crear_base.py")], check=True)
-    yield
-
-
-def test_buscar_con_parametros(base_duckdb):
-    at = AppTest.from_file(str(CARPETA_BASE / "buscar.py")).run(timeout=30)
+def test_formulas():
+    at = AppTest.from_file(
+        str(MODULO / "03-codigo-y-formulas" / "formulas.py")
+    ).run(timeout=60)
     assert not at.exception
-    assert str(at.metric[0].value) == "1"  # Hornillo Goriz
-
-    # Un apóstrofo es solo texto: no rompe la consulta.
-    at.text_input[0].set_value("Hornillo'").run(timeout=30)
-    assert str(at.metric[0].value) == "0"
+    assert len(at.latex) == 2
 
 
-def test_buscar_mal_se_rompe_con_apostrofo(base_duckdb):
-    at = AppTest.from_file(str(CARPETA_BASE / "buscar_mal.py")).run(timeout=30)
+def test_documentacion():
+    at = AppTest.from_file(
+        str(MODULO / "03-codigo-y-formulas" / "documentacion.py")
+    ).run(timeout=60)
     assert not at.exception
-    assert str(at.metric[0].value) == "1"
+    assert at.metric[0].value == "8.717 €"
+    assert at.metric[1].value == "141"
 
-    at.text_input[0].set_value("Hornillo'").run(timeout=30)
-    assert at.exception, "La consulta pegada debe fallar con un apóstrofo"
+
+def test_mensajes_de_estado():
+    at = AppTest.from_file(str(MODULO / "04-mensajes-de-estado" / "app.py")).run(
+        timeout=60
+    )
+    assert at.success[0].value == "Todo ha ido bien."
+    assert at.error[0].value == "No se ha podido leer el fichero ventas.csv."
+    assert "importe" in at.exception[0].message
+
+
+def test_avisos():
+    at = AppTest.from_file(str(MODULO / "04-mensajes-de-estado" / "avisos.py")).run(
+        timeout=60
+    )
+    assert at.success[0].value == "Los datos pasan los tres controles."
+    assert "6.043" in at.caption[0].value
